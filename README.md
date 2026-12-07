@@ -50,6 +50,7 @@ A local web prototype for generating Environmental Science MCQs from a student's
 
 ## First run
 Quiz generation sends selected PDF passages to Groq. Use a PDF with selectable text; scanned PDFs need OCR, which is not included in this first prototype. The first request may take longer while the free Render service wakes up.
+Choose 10, 15, or 20 questions. The generator uses a wider set of PDF sections to support the selected question count.
 
 ## Important limitations
 - This is a student-project prototype, not a production service.
