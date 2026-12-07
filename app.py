@@ -345,10 +345,10 @@ SOURCE MATERIAL:
             "topic": topic_label,
             "evidence": evidence,
         })
-    if not valid:
+    if len(valid) < 10:
         raise HTTPException(
             status_code=502,
-            detail="The AI returned no questions that passed basic validation. Try a different topic or upload a text-rich PDF."
+            detail="The AI could not produce the minimum 10 valid questions from this PDF. Try a more detailed, text-based PDF or a broader topic."
         )
     return valid[:count]
 
