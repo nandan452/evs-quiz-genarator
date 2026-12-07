@@ -1,0 +1,7 @@
+{
+  "name": "ecoquiz-frontend",
+  "private": true,
+  "scripts": {
+    "build": "node vercel-build.js"
+  }
+}

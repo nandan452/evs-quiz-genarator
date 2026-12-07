@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EcoQuiz AI | Smart EVS Learning</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">e</span><span>eco<span class="brand-light">quiz</span><small>AI-POWERED EVS LEARNING</small></span></a>
+    <div class="top-right"><span class="status-dot"></span><span>AI learning workspace</span><button id="logout-btn" class="account-btn hidden" type="button">Log out</button></div>
+  </header>
+
+  <main class="shell">
+    <section id="auth-panel" class="auth-panel hidden">
+      <span class="step-tag">YOUR LEARNING SPACE</span><h2 id="auth-title">Welcome back</h2>
+      <p id="auth-description">Log in to continue to your quiz.</p>
+      <form id="auth-form">
+        <label id="auth-name-label" class="auth-field hidden">YOUR NAME<input id="auth-name" name="name" autocomplete="name" maxlength="100"></label>
+        <label class="auth-field">EMAIL ADDRESS<input id="auth-email" name="email" type="email" autocomplete="email" required></label>
+        <label class="auth-field">PASSWORD<input id="auth-password" name="password" type="password" minlength="8" autocomplete="current-password" required></label>
+        <button id="auth-submit" class="primary-btn" type="submit"><span>Log in</span><b>↗</b></button>
+      </form>
+      <p id="auth-switch-copy" class="auth-switch">New to EcoQuiz? <button id="auth-switch" type="button">Create an account</button></p>
+      <div id="auth-notice" class="notice hidden" role="status"></div>
+    </section>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span>✦</span> LEARN SMARTER, LIVE GREENER</div>
+        <h1>Turn your notes into<br><em>knowledge that sticks.</em></h1>
+        <p>Upload your Environmental Science material. EcoQuiz uses retrieval-augmented generation to build a quiz grounded in your own study content.</p>
+        <div class="hero-pills"><span>↗ Source-grounded questions</span><span>◉ Instant feedback</span><span>♧ Paperless learning</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+        <div class="planet"><span>♧</span></div>
+        <div class="float-card card-top"><b>✦</b> RAG-powered</div>
+        <div class="float-card card-bottom"><span class="mini-bars"><i></i><i></i><i></i><i></i></span><span><b>Learn & grow</b><small>One quiz at a time</small></span></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="section-heading"><div><span class="step-tag">01 / SET UP</span><h2>Create your quiz</h2><p>Choose your material and learning preferences.</p></div><div class="step-count"><span>1</span><i></i><span>2</span><i></i><span>3</span></div></div>
+      <form id="upload-form" class="setup-grid">
+        <label class="upload-zone" for="pdf-file" id="upload-zone">
+          <input id="pdf-file" name="file" type="file" accept=".pdf,application/pdf" required>
+          <span class="upload-icon">↑</span><strong id="file-title">Drop your EVS PDF here</strong><span id="file-subtitle">or click to browse your files</span><small>PDF only · Max 15 MB</small>
+        </label>
+        <div class="settings">
+          <label class="field-label" for="topic">TOPIC OR CHAPTER</label>
+          <input id="topic" name="topic" type="text" value="Environmental Science" maxlength="100" placeholder="e.g. Biodiversity">
+          <div class="field-row">
+            <div><label class="field-label" for="difficulty">DIFFICULTY</label><select id="difficulty" name="difficulty"><option>Easy</option><option selected>Medium</option><option>Hard</option></select></div>
+            <div><label class="field-label" for="count">QUESTIONS</label><select id="count" name="count"><option value="5">5 questions</option><option value="10" selected>10 questions</option><option value="15">15 questions</option></select></div>
+          </div>
+          <button class="primary-btn" id="generate-btn" type="submit"><span>Generate my quiz</span><b>↗</b></button>
+          <p class="privacy-note">⌁ Your questions are generated from the retrieved content of your PDF.</p>
+        </div>
+      </form>
+      <div id="notice" class="notice hidden" role="status"></div>
+    </section>
+
+    <section id="quiz-section" class="quiz-section hidden">
+      <div class="section-heading"><div><span class="step-tag">02 / YOUR QUIZ</span><h2>Show what you know</h2><p id="quiz-meta">Questions generated from your study material.</p></div><div class="quiz-status"><div class="timer-pill" id="timer-pill" role="timer" aria-live="polite"><span>◷</span><span id="timer-label">08:00 remaining</span></div><div class="progress-label" id="progress-label">0 of 10 answered</div></div></div>
+      <div id="share-card" class="share-card hidden"><img id="quiz-qr" alt="QR code linking to this quiz"><div><b>Share this quiz</b><p>Scan the QR code or copy the link. Learners will log in before opening it.</p><button id="copy-share-link" class="secondary-btn" type="button">Copy quiz link</button><span id="share-link-status" aria-live="polite"></span></div></div>
+      <div class="progress-track"><div id="progress-fill"></div></div>
+      <form id="quiz-form">
+        <div id="question-list"></div>
+        <button class="primary-btn submit-btn" type="submit"><span>Submit answers</span><b>✓</b></button>
+      </form>
+    </section>
+
+    <section id="results-section" class="results-section hidden">
+      <div class="section-heading"><div><span class="step-tag">03 / YOUR RESULTS</span><h2>Your learning snapshot</h2><p>Review your answers and find what to revise next.</p></div></div>
+      <div id="score-card" class="score-card"></div>
+      <div class="results-grid"><div class="result-panel"><h3>Topic performance</h3><div id="topic-stats"></div></div><div class="result-panel"><h3>Suggested next steps</h3><div id="weak-topics"></div></div></div>
+      <div class="result-panel answer-review"><h3>Answer review</h3><div id="answer-review"></div></div>
+      <button id="new-quiz-btn" class="secondary-btn">↻ Create another quiz</button>
+    </section>
+    <footer><span>ecoquiz AI</span><span>Built for Environmental Science learning · SDG 4 · SDG 12 · SDG 13</span></footer>
+  </main>
+  <script src="/config.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
