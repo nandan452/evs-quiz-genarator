@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 
 const output = path.join(__dirname, "dist");
 fs.rmSync(output, { recursive: true, force: true });
@@ -8,8 +9,10 @@ for (const entry of fs.readdirSync(path.join(__dirname, "static"), { withFileTyp
   if (entry.isFile()) fs.copyFileSync(path.join(__dirname, "static", entry.name), path.join(output, entry.name));
 }
 const indexPath = path.join(output, "index.html");
+const cssPath = path.join(output, "style.css");
+const cssHash = crypto.createHash("sha256").update(fs.readFileSync(cssPath)).digest("hex").slice(0, 12);
 const indexHtml = fs.readFileSync(indexPath, "utf8")
-  .replace('href="/static/style.css"', 'href="/style.css"')
+  .replace('href="/static/style.css"', `href="/style.css?v=${cssHash}"`)
   .replace('src="/static/app.js"', 'src="/app.js"');
 fs.writeFileSync(indexPath, indexHtml);
 const apiUrl = process.env.ECOQUIZ_API_URL || "";
