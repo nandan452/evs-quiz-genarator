@@ -219,9 +219,9 @@ def retrieve_chunks(text: str, query: str, top_k: int = 5):
         ranked.append((score, index))
 
     ranked.sort(key=lambda item: (-item[0], item[1]))
-    matches = [item for item in ranked if item[0] > 0][:top_k]
-    if not matches:
-        matches = ranked[:top_k]
+    # Keep lower-ranked sections as well so the generator can build enough
+    # questions from the full document when only a few chunks match the topic.
+    matches = ranked[:top_k]
     selected = [{"text": chunks[index], "similarity": float(score)} for score, index in matches]
     return selected, total_chunks
 
@@ -255,7 +255,7 @@ def generate_questions(context: str, topic: str, difficulty: str, count: int):
     prompt = f"""
 You are an educational quiz generator for Environmental Science.
 Create exactly {count} multiple-choice questions using ONLY the SOURCE MATERIAL below.
-Do not use outside knowledge. If the source does not support enough questions, create fewer questions rather than inventing facts.
+Do not return fewer than {count} questions. Make questions distinct and draw on separate facts, examples, definitions, or relationships in the source. Do not use outside knowledge or invent facts.
 Topic requested: {topic}
 Difficulty: {difficulty}
 
@@ -422,8 +422,8 @@ async def generate_quiz(
     suffix = os.path.splitext(file.filename or "")[1].lower()
     if suffix not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=400, detail="Please upload a PDF file.")
-    if count < 3 or count > 15:
-        raise HTTPException(status_code=400, detail="Choose between 3 and 15 questions.")
+    if count < 10 or count > 20:
+        raise HTTPException(status_code=400, detail="Choose between 10 and 20 questions.")
     if difficulty not in {"Easy", "Medium", "Hard"}:
         raise HTTPException(status_code=400, detail="Choose Easy, Medium, or Hard difficulty.")
     data = await file.read()
@@ -431,7 +431,7 @@ async def generate_quiz(
         raise HTTPException(status_code=400, detail="PDF is too large. Maximum size is 15 MB.")
     text = extract_pdf_text(data)
     query = f"Environmental Science topic: {topic}. Find the most useful content for {difficulty} multiple-choice quiz questions."
-    retrieved, chunk_count = retrieve_chunks(text, query, top_k=6)
+    retrieved, chunk_count = retrieve_chunks(text, query, top_k=20)
     context = "\n\n--- Retrieved source section ---\n\n".join(item["text"] for item in retrieved)
     questions = generate_questions(context, topic.strip() or "Environmental Science", difficulty, count)
     session_id = str(uuid.uuid4())

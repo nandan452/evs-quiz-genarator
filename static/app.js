@@ -240,7 +240,7 @@ async function submitQuiz(isTimeout) {
 
 function startQuizTimer(questionCount) {
   stopQuizTimer();
-  // 45 seconds per question: 5 questions = 3:45, 10 = 7:30, 15 = 11:15.
+  // 45 seconds per question, including 10, 15, and 20 question quizzes.
   timeRemaining = Math.max(1, Number(questionCount) || 1) * 45;
   updateTimerDisplay();
   const timerPill = document.querySelector("#timer-pill");
