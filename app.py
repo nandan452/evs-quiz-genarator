@@ -295,7 +295,36 @@ SOURCE MATERIAL:
                 {"role": "user", "content": prompt},
             ],
             temperature=0.2,
-            response_format={"type": "json_object"},
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "evs_quiz",
+                    "strict": True,
+                    "schema": {
+                        "type": "object",
+                        "properties": {
+                            "questions": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "question": {"type": "string"},
+                                        "options": {"type": "array", "items": {"type": "string"}},
+                                        "answer_index": {"type": "integer", "enum": [0, 1, 2, 3]},
+                                        "explanation": {"type": "string"},
+                                        "topic": {"type": "string"},
+                                        "evidence": {"type": "string"},
+                                    },
+                                    "required": ["question", "options", "answer_index", "explanation", "topic", "evidence"],
+                                    "additionalProperties": False,
+                                },
+                            }
+                        },
+                        "required": ["questions"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
         )
         content = completion.choices[0].message.content or ""
         data = parse_json_from_model(content)
