@@ -295,6 +295,10 @@ SOURCE MATERIAL:
                 {"role": "user", "content": prompt},
             ],
             temperature=0.2,
+            max_completion_tokens=4096,
+            reasoning_effort="low",
+            include_reasoning=False,
+            response_format={"type": "json_object"},
         )
         content = completion.choices[0].message.content or ""
         data = parse_json_from_model(content)
