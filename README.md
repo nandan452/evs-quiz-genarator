@@ -88,6 +88,7 @@ Create a Neon project and database, then copy its pooled or direct connection st
 Create a Render web service from this repository. `render.yaml` supplies the Python build and start commands. Configure these environment variables in Render:
 
 - `GROQ_API_KEY`: your Groq API key.
+- `GROQ_MODEL`: optional Groq model ID; defaults to `openai/gpt-oss-20b`.
 - `DATABASE_URL`: the Neon connection string.
 - `JWT_SECRET`: a unique, long random secret (Render can generate one).
 - `FRONTEND_URL`: your deployed Vercel origin, for example `https://ecoquiz.example.com`.

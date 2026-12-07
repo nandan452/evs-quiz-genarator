@@ -18,4 +18,4 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: GROQ_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-20b

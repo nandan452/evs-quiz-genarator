@@ -251,7 +251,7 @@ def parse_json_from_model(content: str):
 
 def generate_questions(context: str, topic: str, difficulty: str, count: int):
     client = get_groq_client()
-    model_name = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    model_name = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
     prompt = f"""
 You are an educational quiz generator for Environmental Science.
 Create exactly {count} multiple-choice questions using ONLY the SOURCE MATERIAL below.
