@@ -4,7 +4,7 @@ A local web prototype for generating Environmental Science MCQs from a student's
 
 ## Features
 - PDF upload and text extraction
-- Text chunking and semantic retrieval using Sentence Transformers + FAISS
+- Text chunking and fast keyword-based passage retrieval
 - Question generation through the Groq API
 - Basic output validation and duplicate filtering
 - Interactive multiple-choice quiz
@@ -12,7 +12,7 @@ A local web prototype for generating Environmental Science MCQs from a student's
 
 ## Requirements
 - Python 3.10 or 3.11 recommended
-- Internet connection for installing packages, downloading the embedding model the first time, and calling Groq
+- Internet connection for installing packages and calling Groq
 - Groq API key
 
 ## Setup on Windows (VS Code)
@@ -49,7 +49,7 @@ A local web prototype for generating Environmental Science MCQs from a student's
 8. Open `http://127.0.0.1:8000` in your browser.
 
 ## First run
-The first quiz generation may take longer because Sentence Transformers downloads its embedding model. Use a PDF with selectable text; scanned PDFs need OCR, which is not included in this first prototype.
+Quiz generation sends selected PDF passages to Groq. Use a PDF with selectable text; scanned PDFs need OCR, which is not included in this first prototype. The first request may take longer while the free Render service wakes up.
 
 ## Important limitations
 - This is a student-project prototype, not a production service.

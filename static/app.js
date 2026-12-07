@@ -148,7 +148,7 @@ uploadForm.addEventListener("submit", async e => {
   hideNotice();
   generateBtn.disabled = true;
   generateBtn.querySelector("span").textContent = "Reading PDF and generating questions…";
-  showNotice("Processing your PDF, retrieving relevant passages, and asking the AI to generate questions. The first run can take a little longer while the embedding model downloads.");
+  showNotice("Reading your PDF and selecting relevant passages. Quiz generation can take a little longer for large PDFs or when the server is waking up.");
   try {
     const formData = new FormData(uploadForm);
     const response = await apiFetch("/api/generate", { method: "POST", body: formData });

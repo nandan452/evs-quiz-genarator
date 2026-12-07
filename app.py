@@ -21,6 +21,8 @@ import qrcode
 from quiz_utils import normalize_question, validate_question, calculate_score
 import sqlite3
 from contextlib import contextmanager
+from collections import Counter
+import math
 
 load_dotenv()
 
@@ -48,8 +50,6 @@ allowed_origins = [origin.strip().rstrip("/") for origin in os.getenv("CORS_ORIG
 app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Authorization", "Content-Type"])
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-# Loaded lazily so the app can start and show a useful error if model setup is incomplete.
-embedding_model = None
 sessions = {}
 DB_PATH = os.getenv("SQLITE_PATH", os.path.join(APP_DIR, "ecoquiz.db"))
 
@@ -156,14 +156,6 @@ def quiz_qr(quiz_id):
     return {"share_url": url, "qr_code": "data:image/png;base64," + base64.b64encode(output.getvalue()).decode("ascii")}
 
 
-def get_embedding_model():
-    global embedding_model
-    if embedding_model is None:
-        from sentence_transformers import SentenceTransformer
-        embedding_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    return embedding_model
-
-
 def extract_pdf_text(data: bytes) -> str:
     try:
         doc = fitz.open(stream=data, filetype="pdf")
@@ -197,25 +189,41 @@ def chunk_text(text: str, chunk_words: int = 180, overlap: int = 35) -> List[str
 
 
 def retrieve_chunks(text: str, query: str, top_k: int = 5):
-    import faiss
-    import numpy as np
     chunks = chunk_text(text)
     if not chunks:
         raise HTTPException(status_code=400, detail="No usable text chunks were found.")
-    model = get_embedding_model()
-    vectors = model.encode(chunks, convert_to_numpy=True, normalize_embeddings=True)
-    vectors = np.asarray(vectors, dtype="float32")
-    index = faiss.IndexFlatIP(vectors.shape[1])
-    index.add(vectors)
-    query_vector = model.encode([query], convert_to_numpy=True, normalize_embeddings=True)
-    query_vector = np.asarray(query_vector, dtype="float32")
-    k = min(top_k, len(chunks))
-    scores, indices = index.search(query_vector, k)
-    selected = []
-    for score, idx in zip(scores[0], indices[0]):
-        if idx >= 0:
-            selected.append({"text": chunks[int(idx)], "similarity": float(score)})
-    return selected, len(chunks)
+    stop_words = {
+        "the", "and", "for", "with", "from", "that", "this", "into", "about", "most",
+        "useful", "content", "multiple", "choice", "questions", "question", "quiz",
+        "environmental", "science", "easy", "medium", "hard",
+    }
+    query_terms = {
+        term for term in re.findall(r"[a-z0-9]{2,}", query.lower()) if term not in stop_words
+    }
+    if not query_terms:
+        query_terms = set(re.findall(r"[a-z0-9]{2,}", query.lower()))
+
+    tokenized = [re.findall(r"[a-z0-9]{2,}", chunk.lower()) for chunk in chunks]
+    document_frequency = Counter(term for terms in tokenized for term in set(terms))
+    total_chunks = len(chunks)
+    ranked = []
+    for index, terms in enumerate(tokenized):
+        frequencies = Counter(terms)
+        length = max(len(terms), 1)
+        score = sum(
+            math.log(1 + (total_chunks - document_frequency[term] + 0.5) / (document_frequency[term] + 0.5))
+            * (frequencies[term] * 2.2 / (frequencies[term] + 1.2 * (0.25 + 0.75 * length / 180)))
+            for term in query_terms
+            if frequencies[term]
+        )
+        ranked.append((score, index))
+
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    matches = [item for item in ranked if item[0] > 0][:top_k]
+    if not matches:
+        matches = ranked[:top_k]
+    selected = [{"text": chunks[index], "similarity": float(score)} for score, index in matches]
+    return selected, total_chunks
 
 
 def get_groq_client():
