@@ -94,6 +94,13 @@ Create a Render web service from this repository. `render.yaml` supplies the Pyt
 - `JWT_SECRET`: a unique, long random secret (Render can generate one).
 - `FRONTEND_URL`: your deployed Vercel origin, for example `https://ecoquiz.example.com`.
 - `CORS_ORIGINS`: the same Vercel origin; add any additional trusted frontend origins as comma-separated values.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH`: optional separate administrator credentials for the protected student-performance dashboard. Generate the bcrypt hash locally with:
+
+  ```powershell
+  python -c "import bcrypt,getpass; print(bcrypt.hashpw(getpass.getpass('Admin password: ').encode(), bcrypt.gensalt()).decode())"
+  ```
+
+  Add the email and generated hash as Render environment variables. Open `https://<your-vercel-domain>/admin.html` to sign in. Admin access is separate from student signup and is disabled until both environment variables are set.
 
 The Render URL is the backend API URL, for example `https://ecoquiz-api.onrender.com`.
 

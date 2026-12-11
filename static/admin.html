@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin | EcoQuiz AI</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">e</span><span>eco<span class="brand-light">quiz</span><small>ADMIN WORKSPACE</small></span></a>
+    <div class="top-right"><span class="status-dot"></span><span>Student performance</span><button id="admin-logout" class="account-btn hidden" type="button">Log out</button></div>
+  </header>
+
+  <main class="shell admin-shell">
+    <section id="admin-login-panel" class="auth-panel admin-login-panel">
+      <span class="step-tag">RESTRICTED ACCESS</span>
+      <h2>Admin sign in</h2>
+      <p>Use the separate administrator credentials configured for this EcoQuiz server.</p>
+      <form id="admin-login-form">
+        <label class="auth-field">ADMIN EMAIL<input id="admin-email" type="email" autocomplete="username" required></label>
+        <label class="auth-field">ADMIN PASSWORD<input id="admin-password" type="password" autocomplete="current-password" required></label>
+        <button id="admin-login-submit" class="primary-btn" type="submit"><span>Sign in to dashboard</span><b>↗</b></button>
+      </form>
+      <div id="admin-login-notice" class="notice hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="admin-dashboard" class="admin-dashboard hidden">
+      <div class="section-heading admin-heading">
+        <div><span class="step-tag">ADMIN WORKSPACE</span><h2>Student performance</h2><p>Quiz attempts and results saved by EcoQuiz learners.</p></div>
+        <div class="admin-actions"><button id="admin-refresh" class="secondary-btn" type="button">Refresh data</button><button id="admin-export" class="secondary-btn" type="button">Export CSV</button></div>
+      </div>
+      <div id="admin-dashboard-notice" class="notice hidden" role="status" aria-live="polite"></div>
+      <div class="admin-stats">
+        <article class="admin-stat"><span>REGISTERED STUDENTS</span><strong id="admin-student-count">0</strong></article>
+        <article class="admin-stat"><span>QUIZ ATTEMPTS</span><strong id="admin-attempt-count">0</strong></article>
+        <article class="admin-stat"><span>AVERAGE SCORE</span><strong id="admin-average-score">0%</strong></article>
+      </div>
+      <section class="admin-table-panel">
+        <div class="admin-table-heading"><div><h3>Recent quiz attempts</h3><p id="admin-row-count">Loading performance data…</p></div><label class="admin-search-label">SEARCH STUDENTS<input id="admin-search" type="search" placeholder="Name, email, or topic"></label></div>
+        <div class="admin-table-scroll">
+          <table class="admin-performance-table">
+            <thead><tr><th>Student</th><th>Quiz / topic</th><th>Difficulty</th><th>Score</th><th>Incorrect</th><th>Completed</th></tr></thead>
+            <tbody id="admin-attempt-rows"><tr><td colspan="6" class="admin-empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+    <footer><span>ecoquiz AI</span><span>Private administrator view</span><a href="/">Back to quiz</a></footer>
+  </main>
+  <script src="/config.js"></script>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

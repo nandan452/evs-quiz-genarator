@@ -17,5 +17,9 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD_HASH
+        sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-20b

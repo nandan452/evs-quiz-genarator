@@ -4,12 +4,13 @@ import re
 import uuid
 import base64
 import io
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
 
 import fitz
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends, Header
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Depends, Header, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -35,6 +36,8 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://127.0.0.1:8000").rstrip("/")
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 JWT_SECRET = os.getenv("JWT_SECRET", "local-development-secret-change-before-deploy")
 JWT_ALGORITHM = "HS256"
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
+ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH", "").strip()
 IS_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 
 if os.getenv("RENDER"):
@@ -141,6 +144,23 @@ def current_user(authorization: Optional[str] = Header(None)):
     if not user:
         raise HTTPException(status_code=401, detail="Please log in to continue.")
     return dict(user) if IS_POSTGRES else {"id": user[0], "name": user[1], "email": user[2]}
+
+
+def current_admin(authorization: Optional[str] = Header(None)):
+    if not ADMIN_EMAIL or not ADMIN_PASSWORD_HASH:
+        raise HTTPException(status_code=503, detail="Admin access is not configured on the server.")
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Admin login is required.")
+    try:
+        payload = jwt.decode(authorization.split(" ", 1)[1], JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        is_admin = payload.get("role") == "admin" and hmac.compare_digest(
+            str(payload.get("sub", "")).lower(), ADMIN_EMAIL
+        )
+    except jwt.PyJWTError:
+        raise HTTPException(status_code=401, detail="Your admin login has expired. Please log in again.")
+    if not is_admin:
+        raise HTTPException(status_code=403, detail="Admin access is required.")
+    return {"email": ADMIN_EMAIL}
 
 
 def issue_token(user):
@@ -359,6 +379,12 @@ def home():
         return f.read()
 
 
+@app.get("/admin.html", response_class=HTMLResponse)
+def admin_home():
+    with open(os.path.join(STATIC_DIR, "admin.html"), "r", encoding="utf-8") as f:
+        return f.read()
+
+
 @app.get("/config.js")
 def frontend_config():
     return Response(content="window.ECOQUIZ_API_URL = '';", media_type="application/javascript")
@@ -404,6 +430,66 @@ def login(payload: Credentials):
     if not user or not bcrypt.checkpw(payload.password.encode(), user["password_hash"].encode()):
         raise HTTPException(status_code=401, detail="Email or password is incorrect.")
     return issue_token(user)
+
+
+@app.post("/api/admin/login")
+def admin_login(payload: Credentials):
+    if not ADMIN_EMAIL or not ADMIN_PASSWORD_HASH:
+        raise HTTPException(status_code=503, detail="Admin access is not configured on the server.")
+    email = payload.email.strip().lower()
+    password = payload.password.encode("utf-8")
+    if len(password) > 72:
+        raise HTTPException(status_code=401, detail="Admin email or password is incorrect.")
+    try:
+        password_ok = bcrypt.checkpw(password, ADMIN_PASSWORD_HASH.encode("ascii"))
+    except (ValueError, UnicodeEncodeError):
+        raise HTTPException(status_code=503, detail="Admin password configuration is invalid on the server.")
+    email_ok = hmac.compare_digest(email, ADMIN_EMAIL)
+    if not email_ok or not password_ok:
+        raise HTTPException(status_code=401, detail="Admin email or password is incorrect.")
+    token = jwt.encode(
+        {"sub": ADMIN_EMAIL, "role": "admin", "exp": datetime.now(timezone.utc) + timedelta(hours=8)},
+        JWT_SECRET,
+        algorithm=JWT_ALGORITHM,
+    )
+    return {"token": token, "admin": {"email": ADMIN_EMAIL}}
+
+
+@app.get("/api/admin/performance")
+def admin_performance(limit: int = Query(250, ge=1, le=500), _admin=Depends(current_admin)):
+    with db_session() as conn:
+        users_row = conn.execute("SELECT COUNT(*) AS students FROM users").fetchone()
+        summary_row = conn.execute(
+            "SELECT COUNT(*) AS attempts, AVG(percentage) AS average_percentage FROM quiz_history"
+        ).fetchone()
+        rows = conn.execute(db_sql("""SELECT u.id AS user_id, u.name AS student_name, u.email AS student_email,
+            h.created_at, h.source_name, h.topic, h.difficulty, h.score, h.total,
+            h.incorrect, h.percentage
+            FROM quiz_history h JOIN users u ON u.id = h.user_id
+            ORDER BY h.created_at DESC LIMIT ?"""), (limit,)).fetchall()
+
+    if IS_POSTGRES:
+        user_count = users_row["students"]
+        summary = dict(summary_row)
+        attempts = summary["attempts"]
+        average = summary["average_percentage"]
+        keys = ("user_id", "student_name", "student_email", "created_at", "source_name", "topic",
+                "difficulty", "score", "total", "incorrect", "percentage")
+        history = [dict(row) for row in rows]
+    else:
+        user_count = users_row[0]
+        attempts, average = summary_row
+        keys = ("user_id", "student_name", "student_email", "created_at", "source_name", "topic",
+                "difficulty", "score", "total", "incorrect", "percentage")
+        history = [dict(zip(keys, row)) for row in rows]
+    return {
+        "summary": {
+            "students": int(user_count or 0),
+            "attempts": int(attempts or 0),
+            "average_percentage": round(float(average or 0)),
+        },
+        "attempts": history,
+    }
 
 
 @app.get("/api/auth/me")
